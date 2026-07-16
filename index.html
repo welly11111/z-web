@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Z-Web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F1E4;
+    --bg-bar:#FFFDF7;
+    --card:#FFFFFF;
+    --card-2:#F1EAD8;
+    --rule:#E3D9C0;
+    --ink-blue:#26415C;
+    --muted:#9A9280;
+    --stamp-red:#B14834;
+    --stamp-red-dark:#8F3826;
+    --paper-text:#3A3428;
+    --rail-metal:#A9AFB8;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--paper-text);
+    font-family:'JetBrains Mono',monospace;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{max-width:1100px;margin:0 auto;padding:0 18px 100px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position:sticky;
+    top:0;
+    z-index:10;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:16px 18px;
+    margin:0 -18px 18px;
+    background:var(--bg-bar);
+    border-bottom:1px solid var(--rule);
+  }
+  .topbar .mark{width:10px;height:10px;border-radius:2px;background:var(--stamp-red);flex-shrink:0;}
+  .topbar h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:22px;
+    margin:0;
+    color:var(--ink-blue);
+    letter-spacing:-.01em;
+    flex:1;
+  }
+  .topbar .devlink{
+    font-size:11px;
+    letter-spacing:.06em;
+    color:var(--muted);
+    text-decoration:none;
+    border:1px solid var(--rule);
+    padding:6px 10px;
+    border-radius:20px;
+  }
+  .topbar .devlink:hover{color:var(--stamp-red);border-color:var(--stamp-red);}
+
+  /* ---------- Rail ---------- */
+  .rail-wrap{position:relative;padding-top:26px;}
+  .rail{
+    position:absolute;
+    top:8px;left:0;right:0;
+    height:6px;
+    border-radius:3px;
+    background:linear-gradient(180deg,#D5D9DE,var(--rail-metal) 45%,#7B828C);
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 2px 4px rgba(0,0,0,.15);
+  }
+  .rail::before,.rail::after{
+    content:"";position:absolute;top:-3px;width:10px;height:10px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#F0F1F3,#A9AFB8 70%);
+  }
+  .rail::before{left:6px;}
+  .rail::after{right:6px;}
+
+  /* ---------- Grid ---------- */
+  .grid{
+    display:grid;
+    grid-auto-flow:column;
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    grid-auto-columns:148px;
+    gap:16px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:2px 2px 16px;
+    scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+  }
+  .grid.grid--message{display:block;overflow:visible;}
+
+  .card{
+    position:relative;
+    background:var(--card);
+    border-radius:4px;
+    padding:22px 12px 14px;
+    color:var(--paper-text);
+    cursor:pointer;
+    box-shadow:0 4px 10px rgba(0,0,0,.1);
+    transform:rotate(var(--tilt,0deg));
+    transition:transform .15s ease, box-shadow .15s ease;
+    border:1px solid var(--rule);
+    scroll-snap-align:start;
+  }
+  .card:hover{transform:rotate(0deg) translateY(-3px);box-shadow:0 8px 16px rgba(0,0,0,.16);}
+  .card:active{transform:scale(.98);}
+  .card:nth-child(3n+1){--tilt:-1deg;}
+  .card:nth-child(3n+2){--tilt:0.6deg;}
+  .card:nth-child(3n){--tilt:-0.4deg;}
+
+  .card .holes{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none;}
+  .card .holes span{width:8px;height:8px;border-radius:50%;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.25) inset;}
+  .card .callnum{font-size:10px;letter-spacing:.08em;color:var(--stamp-red-dark);font-weight:700;}
+  .card .icon-wrap{
+    width:52px;height:52px;margin:10px auto 10px;border-radius:10px;overflow:hidden;
+    background:var(--card-2);border:1px solid var(--rule);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .card .icon-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .card .icon-fallback{font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:var(--ink-blue);}
+  .card .name{font-family:'Fraunces',serif;font-size:15px;font-weight:600;text-align:center;line-height:1.25;color:var(--ink-blue);word-break:break-word;}
+  .card .tag{margin-top:10px;text-align:center;font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;border-top:1px dashed var(--rule);padding-top:8px;}
+
+  .empty-card{border:1px dashed var(--rule);border-radius:8px;padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;}
+  .empty-card b{color:var(--ink-blue);font-family:'Fraunces',serif;font-weight:600;font-size:16px;display:block;margin-bottom:6px;}
+
+  /* ---------- Viewer ---------- */
+  .viewer-overlay{position:fixed;inset:0;background:var(--bg);z-index:60;display:flex;flex-direction:column;}
+  .viewer-overlay.hidden{display:none;}
+  .viewer-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--bg-bar);border-bottom:1px solid var(--rule);}
+  .viewer-bar span{font-family:'Fraunces',serif;font-size:14px;font-weight:600;color:var(--ink-blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .viewer-bar button{background:none;border:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;}
+  .viewer-bar button:hover{color:var(--stamp-red);}
+  .viewer-frame{flex:1;width:100%;border:none;background:#fff;}
+  .viewer-loading, .viewer-error{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:20px;}
+  .viewer-error a{color:var(--stamp-red);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <span class="mark"></span>
+    <h1>Z-Web</h1>
+    <a class="devlink" href="./dev.html">Área dev</a>
+  </header>
+
+  <section class="rail-wrap">
+    <div class="rail"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</div>
+
+<!-- Viewer fullscreen -->
+<div class="viewer-overlay hidden" id="viewerOverlay">
+  <div class="viewer-bar">
+    <span id="viewerTitle"></span>
+    <button id="viewerClose" aria-label="Fechar">×</button>
+  </div>
+  <div class="viewer-loading" id="viewerLoading">carregando ficha…</div>
+  <div class="viewer-error hidden" id="viewerErrorBox">
+    <span>Não foi possível carregar este webapp automaticamente.</span>
+    <a id="viewerErrorLink" href="#" target="_blank" rel="noopener">Abrir o RAW em nova aba</a>
+  </div>
+  <iframe class="viewer-frame hidden" id="viewerFrame" title="webapp"></iframe>
+</div>
+
+<script>
+(function(){
+  const grid = document.getElementById('grid');
+  const viewerOverlay = document.getElementById('viewerOverlay');
+  const viewerTitle = document.getElementById('viewerTitle');
+  const viewerClose = document.getElementById('viewerClose');
+  const viewerLoading = document.getElementById('viewerLoading');
+  const viewerErrorBox = document.getElementById('viewerErrorBox');
+  const viewerErrorLink = document.getElementById('viewerErrorLink');
+  const viewerFrame = document.getElementById('viewerFrame');
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderMessage(title, body){
+    grid.classList.add('grid--message');
+    grid.innerHTML = `<div class="empty-card"><b>${title}</b>${body}</div>`;
+  }
+
+  function renderApps(apps){
+    if (apps.length === 0){
+      renderMessage('Gaveta vazia', 'Ainda não há webapps catalogados.');
+      return;
+    }
+    grid.classList.remove('grid--message');
+    grid.innerHTML = '';
+
+    apps.forEach(app => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', 'Abrir ' + app.nome);
+
+      const initial = (app.nome || '?').trim().charAt(0).toUpperCase();
+      const iconHtml = app.icone
+        ? `<img src="${escapeHtml(app.icone)}" alt="" onerror="this.parentElement.innerHTML='<span class=\\'icon-fallback\\'>${initial}</span>'">`
+        : `<span class="icon-fallback">${initial}</span>`;
+
+      card.innerHTML = `
+        <div class="holes"><span></span><span></span></div>
+        <div class="callnum">Nº ${escapeHtml(app.id)}</div>
+        <div class="icon-wrap">${iconHtml}</div>
+        <div class="name">${escapeHtml(app.nome)}</div>
+        <div class="tag">toque para abrir</div>
+      `;
+
+      card.addEventListener('click', () => openViewer(app));
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter') openViewer(app); });
+
+      grid.appendChild(card);
+    });
+  }
+
+  async function loadApps(){
+    renderMessage('Carregando…', 'Buscando os webapps catalogados.');
+    try{
+      const res = await fetch('/api/webapps');
+      if (!res.ok) throw new Error('status ' + res.status);
+      const apps = await res.json();
+      renderApps(apps);
+    }catch(err){
+      renderMessage('Não deu pra carregar', 'Verifique sua conexão ou tente novamente em instantes.');
+    }
+  }
+
+  function openViewer(app){
+    viewerTitle.textContent = `Nº ${app.id} · ${app.nome}`;
+    viewerErrorBox.classList.add('hidden');
+    viewerFrame.classList.add('hidden');
+    viewerLoading.classList.remove('hidden');
+    viewerFrame.removeAttribute('srcdoc');
+    viewerOverlay.classList.remove('hidden');
+
+    fetch(app.raw)
+      .then(res => { if (!res.ok) throw new Error('status ' + res.status); return res.text(); })
+      .then(html => {
+        viewerFrame.srcdoc = html;
+        viewerLoading.classList.add('hidden');
+        viewerFrame.classList.remove('hidden');
+      })
+      .catch(() => {
+        viewerLoading.classList.add('hidden');
+        viewerErrorLink.href = app.raw;
+        viewerErrorBox.classList.remove('hidden');
+      });
+  }
+
+  function closeViewer(){
+    viewerOverlay.classList.add('hidden');
+    viewerFrame.srcdoc = '';
+  }
+
+  viewerClose.addEventListener('click', closeViewer);
+
+  loadApps();
+})();
+</script>
+</body>
+</html>

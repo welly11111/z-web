@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Z-Web Dev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F1E4;
+    --bg-bar:#FFFDF7;
+    --card:#FFFFFF;
+    --rule:#E3D9C0;
+    --ink-blue:#26415C;
+    --muted:#9A9280;
+    --stamp-red:#B14834;
+    --stamp-red-dark:#8F3826;
+    --stamp-green:#3F6652;
+    --paper-text:#3A3428;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--paper-text);
+    font-family:'JetBrains Mono',monospace;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .hidden{display:none !important;}
+
+  .topbar{
+    position:sticky;top:0;z-index:10;
+    display:flex;align-items:center;gap:10px;
+    padding:16px 18px;
+    background:var(--bg-bar);
+    border-bottom:1px solid var(--rule);
+  }
+  .topbar .mark{width:10px;height:10px;border-radius:2px;background:var(--stamp-red);flex-shrink:0;}
+  .topbar h1{font-family:'Fraunces',serif;font-weight:700;font-size:20px;margin:0;color:var(--ink-blue);}
+
+  #app{max-width:480px;margin:0 auto;padding:22px 18px 60px;}
+  .eyebrow{font-size:11px;letter-spacing:.16em;color:var(--stamp-red);font-weight:700;text-transform:uppercase;}
+  h2{font-family:'Fraunces',serif;font-size:26px;margin:4px 0 8px;color:var(--ink-blue);}
+  .intro{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 22px;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;font-weight:700;}
+  .field input{
+    width:100%;padding:12px 13px;border-radius:6px;border:1px solid var(--rule);
+    background:#FBF8EE;color:var(--paper-text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;
+  }
+  .field input:focus{border-color:var(--stamp-green);}
+  .field .hint{font-size:11px;color:var(--muted);margin-top:4px;}
+
+  .btn-primary{
+    width:100%;background:var(--stamp-red);color:#fff;border:none;border-radius:8px;
+    padding:13px 16px;font-size:13px;font-weight:700;cursor:pointer;
+  }
+  .btn-primary:hover{background:var(--stamp-red-dark);}
+  .btn-primary:disabled{opacity:.5;cursor:default;}
+
+  .form-msg{padding:9px 11px;border-radius:6px;font-size:12px;margin-bottom:14px;}
+  .form-msg.error{background:#FBE4DD;color:var(--stamp-red-dark);border:1px solid #E7B8AA;}
+  .form-msg.success{background:#DEEAE3;color:var(--stamp-green);border:1px solid #BBD6C7;}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="mark"></span>
+    <h1>Z-Web Dev</h1>
+  </header>
+
+  <div id="app">
+    <span class="eyebrow">Novo</span>
+    <h2>Lançar Webapp</h2>
+    <p class="intro">Preencha os dados abaixo pra adicionar seu webapp ao catálogo. Guardamos seu e-mail só pra identificar o dono da ficha — ele não aparece publicamente.</p>
+
+    <div class="form-msg error hidden" id="formError"></div>
+    <div class="form-msg success hidden" id="formSuccess"></div>
+
+    <form id="formLancar">
+      <div class="field">
+        <label for="fId">ID / Nº do catálogo</label>
+        <input type="text" id="fId" required>
+      </div>
+      <div class="field">
+        <label for="fNome">Nome do webapp</label>
+        <input type="text" id="fNome" required placeholder="Ex: Lote 404">
+      </div>
+      <div class="field">
+        <label for="fIcone">URL do ícone (imagem)</label>
+        <input type="url" id="fIcone" placeholder="https://...png">
+        <div class="hint">opcional — sem imagem, mostramos a inicial do nome</div>
+      </div>
+      <div class="field">
+        <label for="fRaw">URL RAW do código (GitHub)</label>
+        <input type="url" id="fRaw" required placeholder="https://raw.githubusercontent.com/...">
+      </div>
+      <div class="field">
+        <label for="fEmail">Seu e-mail</label>
+        <input type="email" id="fEmail" required placeholder="voce@exemplo.com">
+        <div class="hint">usado só pra identificar o dono da ficha, não fica público</div>
+      </div>
+      <button type="submit" class="btn-primary" id="submitBtn">Adicionar ao catálogo</button>
+    </form>
+  </div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const formError = $('formError');
+  const formSuccess = $('formSuccess');
+  const submitBtn = $('submitBtn');
+
+  // sugestão de próximo ID, olhando o catálogo público
+  fetch('/api/webapps')
+    .then(res => res.json())
+    .then(all => {
+      const nums = all.map(a => parseInt(a.id, 10)).filter(n => !isNaN(n));
+      const max = nums.length ? Math.max(...nums) : 0;
+      $('fId').value = String(max + 1).padStart(3, '0');
+    })
+    .catch(() => { /* segue sem sugestão */ });
+
+  $('formLancar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    formError.classList.add('hidden');
+    formSuccess.classList.add('hidden');
+
+    const body = {
+      id: $('fId').value.trim(),
+      nome: $('fNome').value.trim(),
+      icone: $('fIcone').value.trim(),
+      raw: $('fRaw').value.trim(),
+      email: $('fEmail').value.trim(),
+    };
+
+    submitBtn.disabled = true;
+    try {
+      const res = await fetch('/api/webapps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao lançar webapp');
+
+      formSuccess.textContent = `"${data.nome}" foi adicionado ao catálogo.`;
+      formSuccess.classList.remove('hidden');
+      $('formLancar').reset();
+    } catch (err) {
+      formError.textContent = err.message;
+      formError.classList.remove('hidden');
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
