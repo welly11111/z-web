@@ -143,6 +143,18 @@
   .viewer-frame{flex:1;width:100%;border:none;background:#fff;}
   .viewer-loading, .viewer-error{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:20px;}
   .viewer-error a{color:var(--stamp-red);}
+  .retry-btn{
+    background:var(--stamp-red);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:10px 18px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .retry-btn:hover{background:var(--stamp-red-dark);}
   .hidden{display:none !important;}
 </style>
 </head>
@@ -169,6 +181,7 @@
   <div class="viewer-loading" id="viewerLoading">carregando ficha…</div>
   <div class="viewer-error hidden" id="viewerErrorBox">
     <span>Não foi possível carregar este webapp automaticamente.</span>
+    <button id="viewerRetryBtn" class="retry-btn">Tentar novamente</button>
     <a id="viewerErrorLink" href="#" target="_blank" rel="noopener">Abrir o RAW em nova aba</a>
   </div>
   <iframe class="viewer-frame hidden" id="viewerFrame" title="webapp"></iframe>
@@ -238,18 +251,33 @@
       if (!res.ok) throw new Error('status ' + res.status);
       const apps = await res.json();
       renderApps(apps);
+
+      const wantedId = new URLSearchParams(location.search).get('id');
+      if (wantedId){
+        const wanted = apps.find(a => String(a.id) === wantedId);
+        if (wanted) openViewer(wanted, { updateUrl: false });
+      }
     }catch(err){
       renderMessage('Não deu pra carregar', 'Verifique sua conexão ou tente novamente em instantes.');
     }
   }
 
-  function openViewer(app){
+  let currentViewerApp = null;
+
+  function openViewer(app, opts = {}){
+    currentViewerApp = app;
     viewerTitle.textContent = `Nº ${app.id} · ${app.nome}`;
     viewerErrorBox.classList.add('hidden');
     viewerFrame.classList.add('hidden');
     viewerLoading.classList.remove('hidden');
     viewerFrame.removeAttribute('srcdoc');
     viewerOverlay.classList.remove('hidden');
+
+    if (opts.updateUrl !== false){
+      const url = new URL(location.href);
+      url.searchParams.set('id', app.id);
+      history.pushState({ id: app.id }, '', url);
+    }
 
     fetch(app.raw)
       .then(res => { if (!res.ok) throw new Error('status ' + res.status); return res.text(); })
@@ -265,12 +293,28 @@
       });
   }
 
-  function closeViewer(){
+  function closeViewer(opts = {}){
     viewerOverlay.classList.add('hidden');
     viewerFrame.srcdoc = '';
+    currentViewerApp = null;
+
+    if (opts.updateUrl !== false){
+      const url = new URL(location.href);
+      url.searchParams.delete('id');
+      history.pushState({}, '', url);
+    }
   }
 
-  viewerClose.addEventListener('click', closeViewer);
+  viewerClose.addEventListener('click', () => closeViewer());
+  document.getElementById('viewerRetryBtn').addEventListener('click', () => {
+    if (currentViewerApp) openViewer(currentViewerApp, { updateUrl: false });
+  });
+  window.addEventListener('popstate', () => {
+    const wantedId = new URLSearchParams(location.search).get('id');
+    if (!wantedId){
+      closeViewer({ updateUrl: false });
+    }
+  });
 
   loadApps();
 })();
